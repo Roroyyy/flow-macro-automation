@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Flow Macro Automation</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  
+  <header class="settings-panel">
+    <div class="header-row">
+      <h1>Flow Macro Automation</h1>
+      <div class="header-right"><label for="speed">Speed: <span id="speedLabel">medium</span></label>
+      </div>
+    </div>
+    <div class="header-row">
+      <input id="speed" type="hidden" value="2" />
+      <div class="main-buttons">
+        <button id="runBtn" type="button">Run</button>
+        <button id="stopBtn" type="button" disabled>Stop</button>
+  <div class="steps-head">
+    <p id="stepCount">Steps</p>
+    <button id="foldAll" type="button">Collapse all</button>
+  </div>
+      <details class="advanced">
+        <summary title="Advanced" aria-label="Advanced"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></summary>
+        <div class="advanced-body">
+      <div class="speed-group">
+        <button type="button" class="speed-btn" data-speed="1">Slow</button>
+        <button type="button" class="speed-btn" data-speed="2">Medium</button>
+        <button type="button" class="speed-btn" data-speed="3">Fast</button>
+      </div>
+          <input id="autoPattern" type="text" placeholder="Run automatically when the address contains, e.g. youtube.com" />
+          <input id="autoMinutes" type="number" min="0" placeholder="Schedule every N minutes (0 = off)" />
+          <div class="macro-row"><button id="recordBtn" type="button">Record actions</button><button id="stopRecordBtn" type="button" disabled>Stop recording</button></div>
+          <input id="monitorSelector" type="text" placeholder="Monitor selector changes" />
+        </div>
+      </details>
+      </div>
+    </div>
+  </header>
+
+  
+  <div class="left-col">
+  <section class="macro-box" id="macroBox">
+    <button id="foldMacro" class="fold-head" type="button" title="Click to collapse/expand the Macro box">
+      <span class="fold-arrow">▾</span> Macro: <span id="macroHeadName" class="fold-name"></span>
+    </button>
+    <div class="fold-body">
+    <div class="macro-row">
+      <select id="macroSelect"></select>
+      <button id="newMacro" type="button">+ New</button>
+      <button id="deleteMacro" type="button">Delete</button>
+    </div>
+    <div class="macro-row">
+      <input id="macroName" type="text" placeholder="Macro name, e.g. Search on Google" />
+      <button id="exportMacro" type="button">Export</button>
+      <button id="importMacro" type="button">Import</button>
+      <input id="importFile" type="file" accept=".json,application/json" hidden />
+    </div>
+    </div>
+  </section>
+
+  
+  <section class="macro-box" id="sheetsBox">
+    <button id="foldSheets" class="fold-head" type="button" title="Click to collapse/expand the Sheets box">
+      <span class="fold-arrow">▾</span> Sheets: <span id="sheetsHeadStatus" class="fold-name">not connected</span>
+    </button>
+    <div class="fold-body">
+    <div class="macro-row">
+      <button id="importKey" type="button">+ Key</button>
+      <button id="deleteKey" type="button">Delete</button>
+      <button id="testSheets" type="button">Test connection</button>
+      <input id="keyFile" type="file" accept=".json,application/json" multiple hidden />
+    </div>
+    <div class="macro-row">
+      <input id="sheetsLink" type="text" placeholder="Google Sheets spreadsheet link" />
+    </div>
+    </div>
+  </section>
+
+  
+  
+  <section class="log-box" id="logBox">
+    <div class="log-head">
+      <button id="foldLog" class="fold-head" type="button" title="Click to collapse/expand the Log">
+        <span class="fold-arrow">▾</span> Log
+      </button>
+      <button id="copyLog" type="button">Copy logs</button>
+      <button id="clearLog" type="button">Clear logs</button>
+    </div>
+    <div id="log" class="log"></div>
+  </section>
+  <section class="action-box">
+    <p class="action-title">Add step</p>
+    <div id="fabPopup"></div>
+  </section>
+  </div>
+  <div class="right-col">
+  <main id="steps" class="steps"></main>
+
+  <section class="add-step">
+    <div class="macro-row">
+      <select id="addStepSelect2">
+        <option value="open">Open website</option>
+        <option value="wait">Wait</option>
+        <option value="click">Click</option>
+        <option value="type">Type</option>
+        <option value="key">Press key</option>
+        <option value="scroll">Scroll</option>
+        <option value="extract">Get text</option>
+        <option value="sheets">Sheets</option>
+        <option value="form">Fill form</option>
+        <option value="loop">Repeat</option>
+        <option value="script">Run script</option>
+        <option value="condition">If-then condition</option>
+        <option value="plugin">Run another macro (plugin)</option>
+      </select>
+      <button id="addStepBtn2" type="button">+ Add</button>
+    </div>
+  </section>
+
+
+  </div>
+  <button id="fabBtn" type="button" title="Add step" hidden>+</button>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

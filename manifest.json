@@ -1,0 +1,42 @@
+{
+  "action": {
+    "default_title": "Open Flow Macro Automation",
+    "default_icon": "icon48.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "description": "Website macro extension",
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "manifest_version": 3,
+  "name": "Flow Macro Automation",
+  "permissions": [
+    "alarms",
+    "bookmarks",
+    "contextMenus",
+    "scripting",
+    "sessions",
+    "storage",
+    "tabs"
+  ],
+  "version": "0.2.0",
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ]
+}
