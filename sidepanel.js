@@ -1027,20 +1027,20 @@ async function pageKey(key, mods) {
 
 
 
-async function pageForm(clues, pilihan) {
+async function pageForm(clues, choice) {
   const el = (() => { try { return document.querySelector(clues.selector); } catch { return null; } })()
     || [...document.querySelectorAll("select,input")].find((c) =>
         (c.name || c.id || c.getAttribute("aria-label") || "").toLowerCase().includes((clues.text || "").toLowerCase()) && clues.text);
   if (!el) return { ok: false, error: "Form element not found. Pick the target again." };
-  const mau = String(pilihan || "").trim().toLowerCase();
+  const wanted = String(choice || "").trim().toLowerCase();
   if (el.tagName === "SELECT") {
-    const opt = [...el.options].find((o) => o.text.trim().toLowerCase() === mau || o.value.toLowerCase() === mau)
-      || [...el.options].find((o) => o.text.trim().toLowerCase().includes(mau));
-    if (!opt) return { ok: false, error: `Option "${pilihan}" is not in that dropdown.` };
+    const opt = [...el.options].find((o) => o.text.trim().toLowerCase() === wanted || o.value.toLowerCase() === wanted)
+      || [...el.options].find((o) => o.text.trim().toLowerCase().includes(wanted));
+    if (!opt) return { ok: false, error: `Option "${choice}" is not in that dropdown.` };
     el.value = opt.value;
   } else if (el.type === "checkbox" || el.type === "radio") {
-    el.checked = !["tidak","off","0",""].includes(mau);
-  } else { el.value = pilihan; }
+    el.checked = !["tidak","off","0",""].includes(wanted);
+  } else { el.value = choice; }
   el.dispatchEvent(new Event("input", { bubbles: true }));
   el.dispatchEvent(new Event("change", { bubbles: true }));
   return { ok: true };
@@ -1458,7 +1458,7 @@ async function sheetsToken(email) {
   return data.access_token;
 }
 
-async function sheetsApi(path, pilihan = {}) {
+async function sheetsApi(path, choice = {}) {
   const emails = Object.keys(sheetsKeys);
   if (!emails.length)
     throw new Error("No service account key imported yet. Click + Key in the Sheets box first.");
@@ -1468,8 +1468,8 @@ async function sheetsApi(path, pilihan = {}) {
     try {
       const token = await sheetsToken(email);
       const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${path}`, {
-        ...pilihan,
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(pilihan.headers || {}) },
+        ...choice,
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", ...(choice.headers || {}) },
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -2102,43 +2102,21 @@ for (const [id, key] of [["autoPattern","autoPattern"],["autoMinutes","autoMinut
     }
   });
 }
-function pageRecorder() {
-  if (window.__botRecorder) return { ok: true };
-  window.__botRecorder = true;
-  const kirim = (ev) => { try { chrome.runtime.sendMessage({ botRecord: ev }); } catch {} };
-  document.addEventListener("click", (e) => {
-    const el = e.target.closest("a,button,input,select,textarea,[role=button]") || e.target;
-    kirim({ type: "click", selector: el.id ? "#" + el.id : (el.getAttribute && el.getAttribute("name") ? el.tagName.toLowerCase() + "[name='" + el.getAttribute("name") + "']" : el.tagName.toLowerCase()),
-      text: (el.innerText || el.value || "").trim().slice(0, 60) });
-  }, true);
-  document.addEventListener("change", (e) => {
-    const el = e.target;
-    kirim({ type: "form", selector: el.id ? "#" + el.id : (el.name ? el.tagName.toLowerCase() + "[name='" + el.name + "']" : el.tagName.toLowerCase()),
-      text: "", formValue: el.type === "checkbox" || el.type === "radio" ? (el.checked ? "ya" : "tidak") : el.value });
-  }, true);
-  document.addEventListener("keydown", (e) => {
-    const spesial = ["Enter","Tab","Escape","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Backspace","Delete","Home","End","PageUp","PageDown"].includes(e.key) || /^F\d+$/.test(e.key);
-    if (spesial || e.ctrlKey || e.altKey || e.metaKey) {
-      if (["Control","Alt","Shift","Meta"].includes(e.key)) return;
-      kirim({ type: "key", key: e.key.length === 1 ? e.key.toUpperCase() : e.key,
-        mods: { ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, meta: e.metaKey } });
-    }
-  }, true);
-  return { ok: true };
-}
-let merekam = false;
+let recordingActive = false;
 document.getElementById("recordBtn").onclick = async () => {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab || /^(chrome|brave|edge|about):/.test(tab.url || "")) { log("Record actions: open a regular website first, then press Record."); return; }
-  await chrome.storage.local.set({ recordedEvents: [] });
-  await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: pageRecorder });
-  merekam = true;
+  const allTabs = await chrome.tabs.query({ currentWindow: true });
+  const tab = allTabs.filter((t) => /^(https?|file):/i.test(t.url || "")).sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0))[0];
+  if (!tab) { log("Record actions: open a regular website in another tab first, then press Record."); return; }
+  await chrome.storage.local.set({ recordedEvents: [], recording: true });
+  recordingActive = true;
+  await chrome.tabs.update(tab.id, { active: true });
   document.getElementById("recordBtn").disabled = true;
   document.getElementById("stopRecordBtn").disabled = false;
   log("Recording actions in this tab. Click and fill as usual, then press Stop recording.");
 };
 document.getElementById("stopRecordBtn").onclick = async () => {
-  merekam = false;
+  recordingActive = false;
+  await chrome.storage.local.set({ recording: false });
   document.getElementById("recordBtn").disabled = false;
   document.getElementById("stopRecordBtn").disabled = true;
   const data = await chrome.storage.local.get(["recordedEvents"]);

@@ -41,3 +41,34 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 });
+
+let recording = false;
+let recorderInstalled = false;
+function sendRecorded(event) {
+  if (!recording) return;
+  try { chrome.runtime.sendMessage({ botRecord: event }); } catch {}
+}
+function installRecorder() {
+  if (recorderInstalled) return;
+  recorderInstalled = true;
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("a,button,input,select,textarea,[role=button]") || e.target;
+    sendRecorded({ type: "click", selector: selectorOf(el), text: (el.innerText || el.value || "").trim().slice(0, 60) });
+  }, true);
+  document.addEventListener("change", (e) => {
+    const el = e.target;
+    if (!el || !("value" in el)) return;
+    sendRecorded({ type: "form", selector: selectorOf(el), text: "", formValue: el.type === "checkbox" || el.type === "radio" ? (el.checked ? "ya" : "tidak") : el.value });
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    const special = ["Enter","Tab","Escape","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Backspace","Delete","Home","End","PageUp","PageDown"].includes(e.key) || /^F\d+$/.test(e.key);
+    if (special || e.ctrlKey || e.altKey || e.metaKey) {
+      if (["Control","Alt","Shift","Meta"].includes(e.key)) return;
+      sendRecorded({ type: "key", key: e.key.length === 1 ? e.key.toUpperCase() : e.key, mods: { ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, meta: e.metaKey } });
+    }
+  }, true);
+}
+chrome.storage.local.get(["recording"]).then((data) => { recording = !!data.recording; if (recording) installRecorder(); });
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes.recording) { recording = !!changes.recording.newValue; if (recording) installRecorder(); }
+});
